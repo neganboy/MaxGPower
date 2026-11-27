@@ -40,15 +40,20 @@ class MaxGService : Service() {
         val fromBoot = intent?.getBooleanExtra(EXTRA_FROM_BOOT, false) ?: false
         Thread {
             try {
+                // El servicio puede arrancar solo (tras el arranque, sin
+                // haber abierto la app): detectar el acceso aquí mismo.
+                if (PrivShell.active() == null) {
+                    PrivShell.setActive(PrivShell.detect(this@MaxGService))
+                }
                 // Contador de arranques + props BT tempranas (lo que hacía
                 // post-fs-data.sh del módulo). Solo cuando venimos del arranque.
                 if (fromBoot) {
-                    RootShell.exec("sh ${ScriptsInstaller.BIN_DIR}/boot.sh")
+                    PrivShell.exec("sh ${ScriptsInstaller.BIN_DIR}/boot.sh")
                 }
                 // Bucle: lanzar service.sh y revivirlo si se detiene.
                 while (running) {
                     if (!ScriptsInstaller.supervisorRunning()) {
-                        val proc = RootShell.startLong(
+                        val proc = PrivShell.startLong(
                             "sh ${ScriptsInstaller.BIN_DIR}/service.sh"
                         )
                         proc?.waitFor()

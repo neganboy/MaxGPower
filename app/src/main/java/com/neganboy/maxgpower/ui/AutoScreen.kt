@@ -1,5 +1,7 @@
 package com.neganboy.maxgpower.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +27,11 @@ import androidx.compose.ui.unit.sp
 import com.neganboy.maxgpower.CtlClient
 import com.neganboy.maxgpower.MaxGState
 import com.neganboy.maxgpower.MaxGViewModel
+import com.neganboy.maxgpower.PrivShell
+import com.neganboy.maxgpower.ShizukuShell
 import com.neganboy.maxgpower.ThemeMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Pestaña Auto, copiada de la WebUI (s-auto): modo inteligente,
@@ -32,7 +39,7 @@ import com.neganboy.maxgpower.ThemeMode
  * mantenimiento, batería, módulo y sonda.
  */
 @Composable
-fun AutoScreen(vm: MaxGViewModel, state: MaxGState, onOpenLog: (String) -> Unit, onRevertAll: () -> Unit) {
+fun AutoScreen(vm: MaxGViewModel, state: MaxGState, onOpenLog: (String) -> Unit, onRevertAll: () -> Unit, onPrivModeChanged: () -> Unit = {}) {
     var lowPct by remember(state.auto.lowPct) { mutableStateOf(state.auto.lowPct) }
     var boost by remember(state.auto.boost) { mutableStateOf(state.auto.boost) }
     var mboost by remember(state.autoMboost) { mutableStateOf(state.autoMboost) }
@@ -94,6 +101,78 @@ fun AutoScreen(vm: MaxGViewModel, state: MaxGState, onOpenLog: (String) -> Unit,
                     },
                     fontSize = 12.5.sp, color = NeuColors.Muted
                 )
+            }
+        }
+
+        // Acceso privilegiado (v1.12: root o Shizuku)
+        item {
+            NeuCard(Modifier.padding(top = 20.dp)) {
+                SectionTitle("Acceso privilegiado")
+                SectionSub("MaxG cambia CPU, GPU y calor con root (KernelSU) o con Shizuku. Con Shizuku iniciado por root funciona igual que con root; con Shizuku por ADB solo lectura y sonda.")
+                Spacer(Modifier.height(12.dp))
+                var refreshKey by remember { mutableStateOf(0) }
+                var priv by remember { mutableStateOf<PrivShell.Status?>(null) }
+                var shizukuInstalled by remember { mutableStateOf(false) }
+                var shizukuGranted by remember { mutableStateOf(false) }
+                var modeSel by remember { mutableStateOf(PrivShell.mode(context).name.lowercase()) }
+                LaunchedEffect(refreshKey) {
+                    withContext(Dispatchers.IO) {
+                        priv = PrivShell.active() ?: PrivShell.detect(context)
+                        shizukuInstalled = ShizukuShell.isInstalled(context)
+                        shizukuGranted = ShizukuShell.isGranted()
+                    }
+                }
+                Text(
+                    "Ahora: ${priv?.let { PrivShell.describe(it) } ?: "Sin acceso"}",
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = NeuColors.Text
+                )
+                if (priv?.limited == true) {
+                    Text(
+                        "Modo limitado: Shizuku corre como shell (uid 2000). Puedes ver el estado y correr la sonda, pero los perfiles no se aplican: los nodos de CPU y GPU son de root. Arranca Shizuku con root para acceso total.",
+                        fontSize = 12.5.sp, color = NeuColors.Muted, modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                ChipFlow(
+                    listOf("auto" to "Automático", "root" to "Solo root", "shizuku" to "Solo Shizuku"),
+                    modeSel
+                ) { id ->
+                    modeSel = id
+                    PrivShell.setMode(context, when (id) {
+                        "root" -> PrivShell.Mode.ROOT
+                        "shizuku" -> PrivShell.Mode.SHIZUKU
+                        else -> PrivShell.Mode.AUTO
+                    })
+                    refreshKey++
+                    onPrivModeChanged()
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (shizukuInstalled && !shizukuGranted) {
+                        NeuButton("Pedir permiso Shizuku") {
+                            ShizukuShell.requestPermission()
+                        }
+                    }
+                    if (shizukuInstalled) {
+                        NeuButton("Abrir Shizuku") {
+                            try {
+                                context.packageManager.getLaunchIntentForPackage(ShizukuShell.PACKAGE)?.let {
+                                    context.startActivity(it)
+                                }
+                            } catch (_: Exception) {
+                            }
+                        }
+                    } else {
+                        NeuButton("Instalar Shizuku") {
+                            try {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/RikkaApps/Shizuku/releases"))
+                                )
+                            } catch (_: Exception) {
+                            }
+                        }
+                    }
+                }
             }
         }
 

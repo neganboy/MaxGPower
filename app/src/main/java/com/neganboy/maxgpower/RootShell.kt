@@ -5,8 +5,9 @@ import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
 
 /**
- * Ejecuta comandos como root (su). Todo MaxG pasa por aquí:
- * la WebUI llama a ctl.sh y el servicio de arranque corre service.sh.
+ * Ejecuta comandos como root (su). Es uno de los dos motores de
+ * PrivShell (el otro es ShizukuShell): todo MaxG pasa por PrivShell,
+ * que elige el motor según el modo.
  */
 object RootShell {
 

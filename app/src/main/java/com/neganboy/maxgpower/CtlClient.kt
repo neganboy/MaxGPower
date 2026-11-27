@@ -5,7 +5,8 @@ package com.neganboy.maxgpower
  *   - `ctl.sh state full|live|more|static` -> líneas SECT|... que se
  *     convierten en MaxGState (ver MaxGState.parse).
  *   - `ctl.sh <comando> ...` -> RESULT|cmd|ok|detalle (o texto libre).
- * Todo se ejecuta como root a través de RootShell.
+ * Todo se ejecuta con el acceso privilegiado activo (root o Shizuku)
+ * a través de PrivShell.
  */
 object CtlClient {
 
@@ -18,10 +19,10 @@ object CtlClient {
 
     fun run(vararg args: String): String {
         val cmd = "sh " + q("$bin/ctl.sh") + " " + args.joinToString(" ") { q(it) }
-        return RootShell.exec(cmd).out
+        return PrivShell.exec(cmd).out
     }
 
-    fun runRaw(cmd: String): String = RootShell.exec(cmd).out
+    fun runRaw(cmd: String): String = PrivShell.exec(cmd).out
 
     fun state(kind: String = "full"): MaxGState = MaxGState.parse(run("state", kind))
 
@@ -120,6 +121,6 @@ object CtlClient {
     fun customDel(id: String) = cmd("custom", "del", id)
     fun revertAll(): String {
         // Lo que hacía uninstall.sh del módulo: detener vigilantes y devolver todo.
-        return RootShell.exec("sh ${q("$bin/uninstall.sh")}").out
+        return PrivShell.exec("sh ${q("$bin/uninstall.sh")}").out
     }
 }

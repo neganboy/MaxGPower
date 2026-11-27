@@ -59,6 +59,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import rikka.shizuku.Shizuku
 import com.neganboy.maxgpower.ui.AutoScreen
 import com.neganboy.maxgpower.ui.GpuScreen
 import com.neganboy.maxgpower.ui.HomeScreen
@@ -81,9 +84,21 @@ class MainActivity : ComponentActivity() {
 
     private val vm: MaxGViewModel by viewModels()
 
+    /** Cada vez que cambia el acceso (permiso Shizuku dado, modo cambiado) se vuelve a preparar. */
+    private val privRefresh = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Acceso activo (root o Shizuku) para la cabecera y la pestaña Auto. */
+    private val _privStatus = MutableStateFlow<PrivShell.Status?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         vm.loadThemeMode(this)
+        // Si nos dan el permiso de Shizuku, re-preparar (instalar scripts y arrancar).
+        Shizuku.addRequestPermissionResultListener { code, result ->
+            if (code == ShizukuShell.REQUEST_CODE && result == PackageManager.PERMISSION_GRANTED) {
+                privRefresh.tryEmit(Unit)
+            }
+        }
         setContent { MaxGApp() }
         askNotificationPermission()
     }
@@ -97,11 +112,12 @@ class MainActivity : ComponentActivity() {
         val message by vm.message.collectAsState()
         val snackbarHostState = remember { SnackbarHostState() }
         var tab by remember { mutableStateOf(Tab.Perfiles) }
-        var showNoRoot by remember { mutableStateOf(false) }
+        var showNoAccess by remember { mutableStateOf(false) }
         var showModuleConflict by remember { mutableStateOf(false) }
         var showBattery by remember { mutableStateOf(false) }
         var logText by remember { mutableStateOf<String?>(null) }
         var showRevert by remember { mutableStateOf(false) }
+        val privStatus by _privStatus.collectAsState()
 
         // Modo noche: sigue al sistema, salvo que se fije a mano en la pestaña Auto.
         val themeMode by vm.themeMode.collectAsState()
@@ -123,10 +139,17 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(Unit) {
             prepare(
-                onNoRoot = { showNoRoot = true },
+                onNoAccess = { showNoAccess = true },
                 onModuleConflict = { showModuleConflict = true },
                 onBattery = { showBattery = true }
             )
+            privRefresh.collect {
+                prepare(
+                    onNoAccess = { showNoAccess = true },
+                    onModuleConflict = { showModuleConflict = true },
+                    onBattery = { showBattery = true }
+                )
+            }
         }
 
         LaunchedEffect(message) {
@@ -159,7 +182,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             Text(
-                                "v1.11 · por Neganboy · hecho para tu Poco F8 Pro",
+                                "v1.12 · por Neganboy · " + (privStatus?.let { PrivShell.describe(it) } ?: "hecho para tu Poco F8 Pro"),
                                 fontSize = 12.sp, color = NeuColors.Muted, modifier = Modifier.padding(top = 2.dp)
                             )
                         }
@@ -246,7 +269,8 @@ class MainActivity : ComponentActivity() {
                                 Tab.Auto -> AutoScreen(
                                     vm, state,
                                     onOpenLog = { logText = it },
-                                    onRevertAll = { showRevert = true }
+                                    onRevertAll = { showRevert = true },
+                                    onPrivModeChanged = { privRefresh.tryEmit(Unit) }
                                 )
                             }
                         }
@@ -254,12 +278,28 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (showNoRoot) {
+            if (showNoAccess) {
+                val shizukuInstalled = activity?.let { ShizukuShell.isInstalled(it) } ?: false
                 AlertDialog(
                     onDismissRequest = {},
-                    title = { Text("Sin acceso root") },
-                    text = { Text("MaxG Power necesita root para cambiar CPU, GPU y calor.\n\nOtorga el permiso en KernelSU Next y vuelve a abrir la app.") },
-                    confirmButton = { TextButton(onClick = { showNoRoot = false }) { Text("Entendido") } }
+                    title = { Text("Sin acceso privilegiado") },
+                    text = { Text("MaxG Power necesita root (KernelSU) o Shizuku para cambiar CPU, GPU y calor.\n\nSi tienes Shizuku instalado, dale permiso. Si no lo tienes, se descarga desde su página de GitHub.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showNoAccess = false
+                            if (shizukuInstalled) {
+                                ShizukuShell.requestPermission()
+                            } else {
+                                try {
+                                    startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/RikkaApps/Shizuku/releases"))
+                                    )
+                                } catch (_: Exception) {
+                                }
+                            }
+                        }) { Text(if (shizukuInstalled) "Permitir Shizuku" else "Instalar Shizuku") }
+                    },
+                    dismissButton = { TextButton(onClick = { showNoAccess = false }) { Text("Ahora no") } }
                 )
             }
 
@@ -272,7 +312,7 @@ class MainActivity : ComponentActivity() {
                         TextButton(onClick = {
                             showModuleConflict = false
                             Thread {
-                                if (ScriptsInstaller.disableModule()) RootShell.exec("reboot")
+                                if (ScriptsInstaller.disableModule()) PrivShell.exec("reboot")
                             }.start()
                         }) { Text("Desactivar y reiniciar") }
                     },
@@ -354,15 +394,18 @@ class MainActivity : ComponentActivity() {
         Auto("Auto", NavIconKind.Sparkle)
     }
 
-    /** Root, scripts, módulo en conflicto y servicio supervisor. */
+    /** Acceso privilegiado (root o Shizuku), scripts, módulo en conflicto y servicio supervisor. */
     private suspend fun prepare(
-        onNoRoot: () -> Unit,
+        onNoAccess: () -> Unit,
         onModuleConflict: () -> Unit,
         onBattery: () -> Unit
     ) {
-        val hasRoot = withContext(Dispatchers.IO) { RootShell.hasRoot() }
-        if (!hasRoot) {
-            onNoRoot()
+        val status = withContext(Dispatchers.IO) {
+            PrivShell.detect(this@MainActivity).also { PrivShell.setActive(it) }
+        }
+        _privStatus.value = status
+        if (status.backend == null) {
+            onNoAccess()
             vm.start()
             return
         }

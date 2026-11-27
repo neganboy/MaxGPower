@@ -1,6 +1,6 @@
 # MaxG Power
 
-App con root para el **Poco F8 Pro (Snapdragon 8 Elite)** con los perfiles manuales de energía y rendimiento y el modo mando de baja latencia del módulo MaxG Power, ahora con interfaz nativa de Android.
+App con root o Shizuku para el **Poco F8 Pro (Snapdragon 8 Elite)** con los perfiles manuales de energía y rendimiento y el modo mando de baja latencia del módulo MaxG Power, ahora con interfaz nativa de Android.
 
 > ⚠️ **Solo para el Poco F8 Pro (annibale). No es para ningún otro modelo**, aunque podría funcionar en otros teléfonos con el mismo chip, sin ninguna garantía.
 >
@@ -15,17 +15,18 @@ App con root para el **Poco F8 Pro (Snapdragon 8 Elite)** con los perfiles manua
 - **Red TCP (v1.5):** mejor algoritmo disponible (bbr3/bbr2/bbrplus/bbr/…), sack y baja latencia, con interruptor propio
 - Sonda de diagnóstico, detector de conflictos y modo seguro
 - **Modo noche (v1.10):** sigue el modo oscuro del teléfono; en la pestaña Auto se puede fijar claro u oscuro a mano
+- **Shizuku (v1.12):** funciona también con Shizuku además de root. Con Shizuku iniciado por root trabaja igual que con root; con Shizuku por ADB solo lectura y sonda. Modo de acceso en la pestaña Auto: Automático, Solo root o Solo Shizuku.
 - Interfaz nativa (Jetpack Compose + Material 3). Nada de WebView.
 
 ## Requisitos
 
 - **Poco F8 Pro (annibale)** con **ROM AOSP** (probado en Android 16)
-- Root con **KernelSU Next**
+- Root con **KernelSU Next** o **Shizuku** (arrancado con root para acceso total; por ADB solo lectura y sonda)
 - Android 8 o superior
 
 ## Instalación
 
-Descarga la APK desde [Releases](../../releases), instálala y otorga el permiso de root en KernelSU Next. La app aplica tu perfil al encender el teléfono y mantiene un supervisor en segundo plano.
+Descarga la APK desde [Releases](../../releases), instálala y otorga el permiso de root en KernelSU Next o el permiso en la app Shizuku. La app aplica tu perfil al encender el teléfono y mantiene un supervisor en segundo plano.
 
 > La app reemplaza al módulo de KernelSU: no uses los dos a la vez, se pelean por los mismos ajustes. Al abrir la app por primera vez te ofrece desactivar el módulo.
 

@@ -17,8 +17,8 @@ android {
         applicationId "com.neganboy.maxgpower"
         minSdk 28
         targetSdk 36
-        versionCode 12
-        versionName "1.11"
+        versionCode 13
+        versionName "1.12"
     }
 
     // Firma de lanzamiento: las claves MAXG_*/LUCILLE_* viven en
@@ -81,4 +81,9 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.5'
     implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.5'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+    // Shizuku (v1.12): misma app, también con Shizuku además de root.
+    // La 13.1.0 es la última API con newProcess público (la 13.1.5 ya lo
+    // tiene privado y en la 14 se elimina; entonces tocará bindUserService).
+    implementation 'dev.rikka.shizuku:api:13.1.0'
+    implementation 'dev.rikka.shizuku:provider:13.1.0'
 }
