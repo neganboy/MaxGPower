@@ -182,7 +182,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             Text(
-                                "v1.12 · por Neganboy · " + (privStatus?.let { PrivShell.describe(it) } ?: "hecho para tu Poco F8 Pro"),
+                                "v1.13 · por Neganboy · " + (privStatus?.let { PrivShell.describe(it) } ?: "hecho para tu Poco F8 Pro"),
                                 fontSize = 12.sp, color = NeuColors.Muted, modifier = Modifier.padding(top = 2.dp)
                             )
                         }
@@ -268,9 +268,7 @@ class MainActivity : ComponentActivity() {
                                 Tab.Mando -> PadScreen(vm, state, onOpenLog = { logText = it })
                                 Tab.Auto -> AutoScreen(
                                     vm, state,
-                                    onOpenLog = { logText = it },
                                     onRevertAll = { showRevert = true },
-                                    onPrivModeChanged = { privRefresh.tryEmit(Unit) }
                                 )
                             }
                         }

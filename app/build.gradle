@@ -17,8 +17,8 @@ android {
         applicationId "com.neganboy.maxgpower"
         minSdk 28
         targetSdk 36
-        versionCode 13
-        versionName "1.12"
+        versionCode 20
+        versionName "1.13"
     }
 
     // Firma de lanzamiento: las claves MAXG_*/LUCILLE_* viven en

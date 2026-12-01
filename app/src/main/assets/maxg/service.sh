@@ -32,7 +32,12 @@ grep -q '^heat_mode=' "$CONF/cfg" 2>/dev/null || cfg_set heat_mode suave   # pri
 { [ "$(cfg_get heat_mode off)" != off ] || [ "$(cfg_get burst off)" != off ]; } && heatd_start && log "arranque: control de calor activo"
 tune_apply_all; sched_apply; btg_apply; btprio_boot
 [ "$(cfg_get watch 1)" = 1 ] && watchd_start && log "arranque: vigilante de topes activo"
-[ "$(cfg_get auto 1)" = 1 ] && autod_start && log "arranque: modo inteligente activo"
+# v1.13: el modo inteligente se eliminó (Auto solo noche/red/sonda).
+# El vigilante automático se apaga si venía corriendo de una versión
+# anterior, y el modo queda en 0 para que nada lo vuelva a arrancar.
+# Sin autod tampoco hay mantenimiento nocturno (su disparo vivía en
+# el bucle de autod). El guardián de calor sigue activo.
+cfg_set auto 0; autod_stop; log "arranque: modo inteligente eliminado en v1.13"
 { [ "$(cfg_get gpu_floor 0)" != 0 ] || [ "$(cfg_get gpu_free 0)" = 1 ]; } && gpud_start && log "arranque: vigilante de GPU activo"
 [ "$(cfg_get pad 0)" = 1 ] && padd_start && log "arranque: modo mando activo"
 # Si 60 s después seguimos vivos, el arranque fue estable
@@ -46,7 +51,6 @@ while :; do
   if [ -s "$DES" ]; then lock_take; reapply >/dev/null; lock_free; fi
   btp_refresh
   sv_n=$((sv_n+1)); [ $((sv_n % 4)) -eq 1 ] && cx_cache_refresh   # otros módulos y ahorro de batería de Android: se miran cada ~3 min para avisar de choques sin frenar a la app
-  if [ "${CF_auto:-1}" = 1 ] && [ ! -e "$CONF/autod.stop" ] && ! autod_alive; then log "supervisor: el vigilante automático se había detenido, se reinicia"; autod_start; fi
   if { [ "${CF_heat_mode:-off}" != off ] || [ "${CF_burst:-off}" != off ]; } && [ ! -e "$CONF/heatd.stop" ] && ! heatd_alive; then log "supervisor: el vigilante de calor se había detenido, se reinicia"; heatd_start; fi
   if [ "${CF_watch:-1}" = 1 ] && [ ! -e "$CONF/watchd.stop" ] && ! watchd_alive; then log "supervisor: el vigilante de topes se había detenido, se reinicia"; watchd_start; fi
   if [ "${CF_pad:-0}" = 1 ] && [ ! -e "$CONF/padd.stop" ] && ! padd_alive; then log "supervisor: el vigilante del mando se había detenido, se reinicia"; padd_start; fi
