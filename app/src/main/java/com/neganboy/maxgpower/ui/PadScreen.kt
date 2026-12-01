@@ -43,7 +43,7 @@ fun PadScreen(vm: MaxGViewModel, state: MaxGState, onOpenLog: (String) -> Unit) 
                 Spacer(Modifier.height(10.dp))
                 RuleRow(
                     "Modo Ultra",
-                    "BT rápida + prioridad BT + reposo de CPU estricto (60 µs) + pantalla al máximo + sin escaneos. Al apagarlo todo vuelve a como estaba."
+                    "BT rápida + prioridad BT + sin escaneos. Sin reposo de CPU ni pantalla al máximo: eso calentaba y se quitó en v1.15. Al apagarlo todo vuelve a como estaba."
                 ) {
                     NeuSwitch(state.gamesir.ultra) {
                         vm.runCommand("GameSir Ultra") { if (!state.gamesir.ultra) CtlClient.gamesirOn() else CtlClient.gamesirOff() }
@@ -62,7 +62,7 @@ fun PadScreen(vm: MaxGViewModel, state: MaxGState, onOpenLog: (String) -> Unit) 
                     )
                 } else if (state.gamesir.wifiBand == "5" || state.gamesir.wifiBand == "6") {
                     Text(
-                        "Wi-Fi en ${state.gamesir.wifiBand} GHz ✓ · Reposo CPU ${state.gamesir.qos} µs · BT rápida ${if (state.gamesir.btFast) "ON" else "OFF"}",
+                        "Wi-Fi en ${state.gamesir.wifiBand} GHz ✓ · BT rápida ${if (state.gamesir.btFast) "ON" else "OFF"}",
                         fontSize = 12.5.sp, color = NeuColors.Muted, modifier = Modifier.padding(top = 6.dp)
                     )
                 }
@@ -94,26 +94,6 @@ fun PadScreen(vm: MaxGViewModel, state: MaxGState, onOpenLog: (String) -> Unit) 
                     "Reinicia el Bluetooth unos segundos y renegocia el intervalo rápido. Si la derecha sigue lenta, desliza la mitad derecha fuera y vuelve a ponerla.",
                     fontSize = 12.5.sp, color = NeuColors.Muted, modifier = Modifier.padding(top = 8.dp)
                 )
-            }
-        }
-
-        // Modo Deluxe
-        item {
-            NeuCard(Modifier.padding(top = 18.dp)) {
-                SectionTitle("Modo Deluxe")
-                SectionSub("Lo recomendado para jugar con mando: latencia mínima, conexión estable y calor controlado. Cada pieza se puede apagar por separado más abajo.")
-                Spacer(Modifier.height(10.dp))
-                if (state.deluxe.isEmpty()) {
-                    Text("Sin datos de Deluxe.", fontSize = 13.sp, color = NeuColors.Muted)
-                } else {
-                    for ((k, v) in state.deluxe) {
-                        Text("• $k: ${if (v) "ON" else "OFF"}", fontSize = 12.5.sp, color = NeuColors.Muted)
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                NeuButton("Activar Deluxe", primary = true) {
-                    vm.runCommand("Deluxe") { CtlClient.deluxeOn() }
-                }
             }
         }
 
@@ -178,46 +158,14 @@ fun PadScreen(vm: MaxGViewModel, state: MaxGState, onOpenLog: (String) -> Unit) 
                             fontSize = 16.sp, fontWeight = FontWeight.Bold, color = NeuColors.Text
                         )
                         Text(
-                            if (state.pad.connected) "Conecta tu mando; el modo se activa solo y se desactiva al desconectarlo."
-                            else "Conecta tu mando; el modo se activa solo y se desactiva al desconectarlo.",
+                            if (state.pad.connected) "Conectado. Ya nada se aplica solo al conectarlo: los ajustes de latencia se quitaron porque calentaban."
+                            else "Conecta tu mando para verlo aquí.",
                             fontSize = 12.5.sp, color = NeuColors.Muted, modifier = Modifier.padding(top = 4.dp)
                         )
                     }
-                    InfoChip(if (state.pad.on) "Encendido" else "Apagado", gray = !state.pad.on)
                 }
                 if (state.pad.transport.isNotEmpty()) {
                     Text("Transporte: ${state.pad.transport}", fontSize = 12.5.sp, color = NeuColors.Muted, modifier = Modifier.padding(top = 8.dp))
-                }
-            }
-        }
-
-        // Ajustes de latencia
-        item { GroupHeader("Ajustes de latencia") }
-        item {
-            NeuCard {
-                RuleRow(
-                    "Frecuencia alta del mando",
-                    "Pide al mando que reporte más veces por segundo."
-                ) {
-                    NeuSwitch(state.padOpt.hz) {
-                        vm.runCommand("Mando") { CtlClient.padOpt("hz", if (!state.padOpt.hz) "on" else "off") }
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-                RuleRow(
-                    "Wi-Fi en segundo plano",
-                    "Mantiene el Wi-Fi despierto mientras juegas con mando."
-                ) {
-                    NeuSwitch(state.padOpt.wifi) {
-                        vm.runCommand("Mando") { CtlClient.padOpt("wifi", if (!state.padOpt.wifi) "on" else "off") }
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-                Text("Reposo de la CPU mientras juegas", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = NeuColors.Text)
-                Text("Qué tan rápido deben despertar los núcleos al mover un stick. «Estricto» responde primero y gasta más batería; con calor se suelta solo.", fontSize = 12.5.sp, color = NeuColors.Muted)
-                SliderRow("Reposo de CPU (QoS)", qosUs, 0..2000, { qosUs = it }, { "$it µs" })
-                NeuButton("Aplicar reposo $qosUs µs") {
-                    vm.runCommand("Mando") { CtlClient.padQos(qosUs) }
                 }
             }
         }

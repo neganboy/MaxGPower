@@ -17,7 +17,7 @@ object ScriptsInstaller {
 
     // v6: la v1.12 mete Shizuku (PrivShell) — sin este cambio la app
     // seguiría usando los scripts viejos de la v1.11.
-    private const val MARKER = ".maxg-app-v9"
+    private const val MARKER = ".maxg-app-v10"
 
     /** Copia los scripts si falta el marcador de esta versión. Devuelve true si están listos. */
     fun ensureInstalled(context: Context): Boolean {

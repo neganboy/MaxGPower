@@ -17,15 +17,8 @@ deluxe_get() {
   esac
 }
 deluxe_status() { printf 'DLX'; for dx_i in $DLX_ITEMS; do if deluxe_get "$dx_i"; then printf '|%s:1' "$dx_i"; else printf '|%s:0' "$dx_i"; fi; done; echo; }
-deluxe_on() {   # el reinicio del Bluetooth va al final: corta el mando unos segundos
-  K_ERR=""; dx_w=$(is_target) || { K_ERR=$dx_w; return 1; }
-  cfg_set pad 1; padd_start || { K_ERR="no pude iniciar el vigilante del mando"; return 1; }
-  cfg_set bt_autofix 1; cfg_set bt_guard 1; btg_apply
-  cfg_set pad_hz 1; cfg_set pad_wifi 1
-  tune_set net 1; tune_set io 1
-  cfg_set auto 1; autod_start >/dev/null 2>&1
-  [ "$(cfg_get heat_mode off)" = off ] && heat_set_mode suave
-  [ "$(cfg_get bt_fast 0)" = 1 ] || bt_fast_set on
-  log "Deluxe: todo lo recomendado activado"
+deluxe_on() {   # v1.15: ELIMINADO. Deluxe volvía a prender todo lo
+  # automático (modo inteligente, modo mando, guardián de calor).
+  log "Deluxe: eliminado en v1.15, no se activa nada"
   return 0
 }

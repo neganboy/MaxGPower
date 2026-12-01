@@ -365,15 +365,16 @@ gs_ultra_set() {   # on|off
   K_ERR=""
   case "$1" in
     on)
+      # v1.15: Ultra ya NO prende el modo mando (padd) ni el reposo de
+      # CPU ni la pantalla al máximo: eso calentaba. Quedan BT rápida,
+      # prioridad BT y sin escaneos, que no calientan.
       _gu_bf=$(cfg_get bt_fast 0); _gu_qos=$(cfg_get pad_qos 150)
       echo "bt_fast|$_gu_bf" > "$GSORIG"; echo "pad_qos|$_gu_qos" >> "$GSORIG"
       cfg_set gs_ultra 1
-      cfg_set pad 1; padd_start || { K_ERR="no pude iniciar el vigilante del mando"; return 1; }
-      pad_qos_set 60 >/dev/null 2>&1
       [ "$_gu_bf" = 1 ] || bt_fast_set on
       btprio_set on >/dev/null 2>&1
-      cfg_set pad_hz 1; cfg_set pad_wifi 1; tune_set scan 1 >/dev/null 2>&1
-      log "GameSir Ultra: ON (QoS 60 µs, BT rápida, sin escaneos)"
+      tune_set scan 1 >/dev/null 2>&1
+      log "GameSir Ultra: ON (BT rápida, prioridad, sin escaneos; sin QoS ni Hz máx)"
       ;;
     off)
       cfg_set gs_ultra 0
@@ -408,7 +409,8 @@ gs_resync() {   # reinicia la pila Bluetooth: renegocia el intervalo rápido y o
   return 0
 }
 pad_status() {   # PADCFG|activado|vigilante|dentro|qos|existe_qos|nombre|conexión|evento
-  [ "$(cfg_get pad 0)" = 1 ] && ! padd_alive && { log "modo mando: el vigilante estaba detenido, se reinicia"; padd_start; }
+  # v1.15: una lectura de estado JAMÁS arranca un vigilante. Antes, si
+  # pad=1 y el vigilante estaba parado, pad_status lo revivía solo.
   _pi=$(pad_info)
   echo "PADCFG|$(cfg_get pad 0)|$(padd_alive && echo 1 || echo 0)|$([ -f "$PADSTATE" ] && echo 1 || echo 0)|$(sed -n 's/.*qos=\(.\).*/\1/p' "$PADSTATE" 2>/dev/null)|$([ -e "$QOSDEV" ] && echo 1 || echo 0)|${_pi:-||}"
   [ -f "$PADTESTS" ] && sed 's/^/PADTEST|/' "$PADTESTS"

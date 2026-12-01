@@ -172,7 +172,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             Text(
-                                "v1.14 · por Neganboy · " + (privStatus?.let { PrivShell.describe(it) } ?: "hecho para tu Poco F8 Pro"),
+                                "v1.15 · por Neganboy · " + (privStatus?.let { PrivShell.describe(it) } ?: "hecho para tu Poco F8 Pro"),
                                 fontSize = 12.sp, color = NeuColors.Muted, modifier = Modifier.padding(top = 2.dp)
                             )
                         }
@@ -383,6 +383,29 @@ class MainActivity : ComponentActivity() {
         if (module) onModuleConflict()
         vm.start()
         migrateV114Once()
+        migrateV115Once()
+    }
+
+    /**
+     * v1.15, una sola vez: apagar todo lo de latencia del modo mando
+     * que calentaba (QoS, pantalla al máximo, Wi-Fi de alto
+     * rendimiento) y que la v1.14 no alcanzó a matar: el bloqueo de
+     * reposo es un proceso `sleep` que la migración anterior no
+     * veía, y pad_status revivía el vigilante solo en cada lectura.
+     * Solo se marca hecho si el comando corrió.
+     */
+    private fun migrateV115Once() {
+        val prefs = getSharedPreferences("maxg", MODE_PRIVATE)
+        if (prefs.getBoolean("v115_migrated", false)) return
+        if (PrivShell.active() == null) return
+        Thread {
+            val out = PrivShell.exec(
+                "B=/data/adb/maxg_power/bin; sh \$B/ctl.sh gamesir off >/dev/null 2>&1; . \$B/lib.sh 2>/dev/null; . \$B/pad.sh 2>/dev/null; . \$B/auto.sh 2>/dev/null; pad_leave; autod_stop; cfg_set pad 0; cfg_set pad_hz 0; cfg_set pad_wifi 0; cfg_set auto 0; pkill -f \"bin/[s]ervice.sh\"; pkill -f \"bin/ctl.sh _[a-z]\"; pkill -f \"sleep 2147483647\"; cmd wifi force-hi-perf-mode disabled; cmd wifi force-low-latency-mode disabled; echo migrated"
+            ).out
+            if (out.contains("migrated")) {
+                prefs.edit().putBoolean("v115_migrated", true).apply()
+            }
+        }.start()
     }
 
     /**
