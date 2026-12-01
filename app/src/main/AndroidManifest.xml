@@ -4,12 +4,9 @@
     <!-- MaxG Power es una app con root o Shizuku: todo lo que hace pasa
          por `su` o por el servidor Shizuku. No necesita internet ni
          permisos peligrosos. El proveedor de Shizuku lo usa el servidor
-         para hablar con la app (no es Play Store ni nada de Google). -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+         para hablar con la app (no es Play Store ni nada de Google).
+         v1.14: sin servicio en primer plano ni arranque al encender,
+         porque nada es automático: no hacen falta esos permisos. -->
 
     <application
         android:allowBackup="false"
@@ -27,21 +24,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <receiver
-            android:name=".BootReceiver"
-            android:enabled="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
-
-        <service
-            android:name=".MaxGService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
 
         <!-- Shizuku (v1.12): sin este proveedor el servidor Shizuku no
              puede entregar el binder a la app. -->

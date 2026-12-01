@@ -117,25 +117,6 @@ fun PadScreen(vm: MaxGViewModel, state: MaxGState, onOpenLog: (String) -> Unit) 
             }
         }
 
-        // Modo mando
-        item {
-            NeuCard(Modifier.padding(top = 20.dp)) {
-                RuleRow(
-                    "Modo mando",
-                    "Menos latencia con tu GameSir, por Bluetooth o cable. Solo actúa mientras el mando está conectado."
-                ) {
-                    NeuSwitch(state.pad.on) {
-                        vm.runCommand("Mando") { if (!state.pad.on) CtlClient.padOn() else CtlClient.padOff() }
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Estado: ${if (state.pad.connected) "mando conectado (${state.pad.name.ifEmpty { "sin nombre" }})" else "sin mando conectado"} · ${if (state.pad.alive) "vigilante activo" else "vigilante parado"}",
-                    fontSize = 12.5.sp, color = NeuColors.Muted
-                )
-            }
-        }
-
         // Bluetooth
         item { GroupHeader("Bluetooth") }
         item {

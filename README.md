@@ -7,16 +7,17 @@ App con root o Shizuku para el **Poco F8 Pro (Snapdragon 8 Elite)** con los perf
 > ⚠️ **Para ROMs AOSP.** Probado en AOSP con Android 16 (kernel 6.6.77). En otros modelos la app se instala, pero los perfiles **no se aplican**: la comprobación del dispositivo los bloquea.
 
 - 12 perfiles: mínimo, ultra, profundo, ahorro, batería, eco, juego, medio, diario, rendfresco, alto y máximo
-- Gobernador de CPU, control manual, GPU (modo, tope, piso), control de calor y modo mando
-- **Guardián térmico (v1.5):** 7 niveles finos con objetivo de temperatura editable por perfil (30-45 °C), sensores de batería, carcasa y chip, y piso de nivel con la pantalla apagada
-- **Vigilante de topes (v1.5):** si la ROM u otra app sube un tope por encima del perfil, lo devuelve al instante
+- Gobernador de CPU, control manual, GPU (modo, tope, piso), GameSir Ultra y pruebas del mando
+- **Guardián térmico (v1.5–v1.13, ELIMINADO en v1.14):** 7 niveles finos con objetivo de temperatura editable por perfil (30-45 °C), sensores de batería, carcasa y chip, y piso de nivel con la pantalla apagada
+- **Vigilante de topes (v1.5–v1.13, ELIMINADO en v1.14):** si la ROM u otra app sube un tope por encima del perfil, lo devuelve al instante
 - **Apps en segundo plano (v1.5):** lista editable de apps restringidas (sin ejecución en segundo plano, en espera «rare» o fuera de Doze)
-- **I/O, memoria y scheduler por perfil (v1.5):** lectura anticipada, peticiones y presión de caché según el perfil; ajustes del scheduler al arrancar
+- **I/O, memoria y scheduler por perfil (v1.5):** lectura anticipada, peticiones y presión de caché según el perfil; se aplican al tocar el perfil, no al arrancar (v1.14)
 - **Red TCP (v1.5):** mejor algoritmo disponible (bbr3/bbr2/bbrplus/bbr/…), sack y baja latencia, con interruptor propio
 - Sonda de diagnóstico, detector de conflictos y modo seguro
-- **Modo noche (v1.10):** sigue el modo oscuro del teléfono; en la pestaña Auto se puede fijar claro u oscuro a mano
-- **Shizuku (v1.12):** funciona también con Shizuku además de root. Con Shizuku iniciado por root trabaja igual que con root; con Shizuku por ADB solo lectura y sonda. Modo de acceso Automático por defecto (root primero, si no Shizuku); el selector se quitó de la pestaña Auto en v1.13.
+- **Modo noche (v1.10):** sigue el modo oscuro del teléfono; en Configuración se puede fijar claro u oscuro a mano
+- **Shizuku (v1.12):** funciona también con Shizuku además de root. Con Shizuku iniciado por root trabaja igual que con root; con Shizuku por ADB solo lectura y sonda. Modo de acceso Automático por defecto (root primero, si no Shizuku); el selector se quitó de Auto en v1.13 (la pestaña ahora se llama Configuración).
 - **Auto recortada (v1.13):** en la pestaña Auto solo quedan modo noche, red y carga, y buscar mejoras (sonda). El modo inteligente se eliminó entero (perfiles por app, impulso de carga, mantenimiento nocturno y vigilante automático) porque calentaba el teléfono.
+- **Nada automático (v1.14):** la app ya no aplica nada sola: ni perfil al arrancar, ni supervisor cada 45 s, ni guardián de calor, ni vigilante de topes, ni GPU, ni modo mando. La pestaña Auto pasó a llamarse Configuración. Todo se aplica solo cuando Alejandro lo toca. Al abrir la app por primera vez tras actualizar, se matan el supervisor y los vigilantes viejos que pudieran seguir vivos.
 - Interfaz nativa (Jetpack Compose + Material 3). Nada de WebView.
 
 ## Requisitos

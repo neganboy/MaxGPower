@@ -1,14 +1,10 @@
 package com.neganboy.maxgpower
 
-import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.PowerManager
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -56,13 +52,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import rikka.shizuku.Shizuku
-import com.neganboy.maxgpower.ui.AutoScreen
+import com.neganboy.maxgpower.ui.ConfigScreen
 import com.neganboy.maxgpower.ui.GpuScreen
 import com.neganboy.maxgpower.ui.HomeScreen
 import com.neganboy.maxgpower.ui.ManualScreen
@@ -100,7 +94,6 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent { MaxGApp() }
-        askNotificationPermission()
     }
 
     @Composable
@@ -114,12 +107,11 @@ class MainActivity : ComponentActivity() {
         var tab by remember { mutableStateOf(Tab.Perfiles) }
         var showNoAccess by remember { mutableStateOf(false) }
         var showModuleConflict by remember { mutableStateOf(false) }
-        var showBattery by remember { mutableStateOf(false) }
         var logText by remember { mutableStateOf<String?>(null) }
         var showRevert by remember { mutableStateOf(false) }
         val privStatus by _privStatus.collectAsState()
 
-        // Modo noche: sigue al sistema, salvo que se fije a mano en la pestaña Auto.
+        // Modo noche: sigue al sistema, salvo que se fije a mano en Configuración.
         val themeMode by vm.themeMode.collectAsState()
         val systemDark = isSystemInDarkTheme()
         val dark = when (themeMode) {
@@ -140,14 +132,12 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             prepare(
                 onNoAccess = { showNoAccess = true },
-                onModuleConflict = { showModuleConflict = true },
-                onBattery = { showBattery = true }
+                onModuleConflict = { showModuleConflict = true }
             )
             privRefresh.collect {
                 prepare(
                     onNoAccess = { showNoAccess = true },
-                    onModuleConflict = { showModuleConflict = true },
-                    onBattery = { showBattery = true }
+                    onModuleConflict = { showModuleConflict = true }
                 )
             }
         }
@@ -182,7 +172,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             Text(
-                                "v1.13 · por Neganboy · " + (privStatus?.let { PrivShell.describe(it) } ?: "hecho para tu Poco F8 Pro"),
+                                "v1.14 · por Neganboy · " + (privStatus?.let { PrivShell.describe(it) } ?: "hecho para tu Poco F8 Pro"),
                                 fontSize = 12.sp, color = NeuColors.Muted, modifier = Modifier.padding(top = 2.dp)
                             )
                         }
@@ -266,7 +256,7 @@ class MainActivity : ComponentActivity() {
                                 Tab.Manual -> ManualScreen(vm, state)
                                 Tab.Gpu -> GpuScreen(vm, state)
                                 Tab.Mando -> PadScreen(vm, state, onOpenLog = { logText = it })
-                                Tab.Auto -> AutoScreen(
+                                Tab.Config -> ConfigScreen(
                                     vm, state,
                                     onRevertAll = { showRevert = true },
                                 )
@@ -317,31 +307,7 @@ class MainActivity : ComponentActivity() {
                     dismissButton = {
                         TextButton(onClick = {
                             showModuleConflict = false
-                            startSupervisor()
                         }) { Text("Ahora no") }
-                    }
-                )
-            }
-
-            if (showBattery) {
-                AlertDialog(
-                    onDismissRequest = { showBattery = false },
-                    title = { Text("Que el supervisor no se duerma") },
-                    text = { Text("Android puede matar el supervisor que mantiene tu perfil aplicado. Quita la optimización de batería para MaxG Power.") },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            showBattery = false
-                            try {
-                                startActivity(
-                                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                                        .setData(Uri.parse("package:$packageName"))
-                                )
-                            } catch (_: Exception) {
-                            }
-                        }) { Text("Quitar optimización") }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showBattery = false }) { Text("Ahora no") }
                     }
                 )
             }
@@ -365,13 +331,12 @@ class MainActivity : ComponentActivity() {
                 AlertDialog(
                     onDismissRequest = { showRevert = false },
                     title = { Text("Revertir todo") },
-                    text = { Text("Detiene los vigilantes y devuelve CPU, GPU y calor a como los tenía la ROM. ¿Seguro?") },
+                    text = { Text("Devuelve CPU, GPU y calor a como los tenía la ROM. ¿Seguro?") },
                     confirmButton = {
                         TextButton(onClick = {
                             showRevert = false
                             Thread {
                                 CtlClient.revertAll()
-                                stopService(Intent(this@MainActivity, MaxGService::class.java))
                             }.start()
                             vm.refreshFull()
                         }) { Text("Sí, revertir") }
@@ -389,14 +354,14 @@ class MainActivity : ComponentActivity() {
         Manual("Manual", NavIconKind.Sliders),
         Gpu("GPU", NavIconKind.Chip),
         Mando("Mando", NavIconKind.Gamepad),
-        Auto("Auto", NavIconKind.Sparkle)
+        Config("Configuración", NavIconKind.Sparkle)
     }
 
-    /** Acceso privilegiado (root o Shizuku), scripts, módulo en conflicto y servicio supervisor. */
+    /** Acceso privilegiado (root o Shizuku), scripts y módulo en conflicto.
+     *  v1.14: sin servicio supervisor — nada automático, todo a mano. */
     private suspend fun prepare(
         onNoAccess: () -> Unit,
-        onModuleConflict: () -> Unit,
-        onBattery: () -> Unit
+        onModuleConflict: () -> Unit
     ) {
         val status = withContext(Dispatchers.IO) {
             PrivShell.detect(this@MainActivity).also { PrivShell.setActive(it) }
@@ -415,33 +380,28 @@ class MainActivity : ComponentActivity() {
             return
         }
         val module = withContext(Dispatchers.IO) { ScriptsInstaller.moduleInstalled() }
-        if (module) onModuleConflict() else startSupervisor()
+        if (module) onModuleConflict()
         vm.start()
+        migrateV114Once()
+    }
+
+    /**
+     * v1.14, una sola vez: matar el supervisor y los vigilantes viejos
+     * (v1.13) que pudieran seguir vivos tras actualizar, porque ya no
+     * hay nada que los vuelva a arrancar. Solo se marca hecho si el
+     * comando corrió; si aún no hay acceso, reintenta al abrir de nuevo.
+     */
+    private fun migrateV114Once() {
         val prefs = getSharedPreferences("maxg", MODE_PRIVATE)
-        if (!prefs.getBoolean("battery_asked", false)) {
-            prefs.edit().putBoolean("battery_asked", true).apply()
-            val pm = getSystemService(POWER_SERVICE) as PowerManager
-            if (!pm.isIgnoringBatteryOptimizations(packageName)) onBattery()
-        }
-    }
-
-    private fun startSupervisor() {
-        val svc = Intent(this, MaxGService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(svc)
-        } else {
-            startService(svc)
-        }
-    }
-
-    private fun askNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
-        ) {
-            ActivityCompat.requestPermissions(
-                this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1
-            )
-        }
+        if (prefs.getBoolean("v114_migrated", false)) return
+        if (PrivShell.active() == null) return
+        Thread {
+            val out = PrivShell.exec(
+                "pkill -f \"bin/[s]ervice.sh\"; pkill -f \"bin/ctl.sh _[a-z]\"; echo migrated"
+            ).out
+            if (out.contains("migrated")) {
+                prefs.edit().putBoolean("v114_migrated", true).apply()
+            }
+        }.start()
     }
 }

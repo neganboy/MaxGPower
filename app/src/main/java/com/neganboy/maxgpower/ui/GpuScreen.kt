@@ -75,10 +75,10 @@ fun GpuScreen(vm: MaxGViewModel, state: MaxGState) {
         item { GroupHeader("¿Cómo quieres que trabaje la GPU?") }
         item {
             NeuCard {
-                SectionSub("Elige uno. Manda sobre el perfil de CPU y se conserva al reiniciar.")
+                SectionSub("Elige uno. Manda sobre el perfil de CPU. Al reiniciar no se aplica nada hasta que toques uno.")
                 Spacer(Modifier.height(8.dp))
                 val modes = listOf(
-                    Triple("auto", "Automático", "La GPU sigue al perfil que elegiste."),
+                    Triple("auto", "Según perfil", "La GPU sigue al perfil que elegiste."),
                     Triple("max", "Máximo", "La GPU siempre al máximo que permite el perfil."),
                     Triple("manual", "Manual %", "Tú pones el tope exacto en porcentaje.")
                 )

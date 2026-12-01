@@ -141,11 +141,10 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
         item {
             NeuCard(Modifier.padding(top = 20.dp)) {
                 SectionTitle("Quién manda ahora")
-                SectionSub("Qué función tiene el control de la CPU, la GPU y el calor en este momento. Si dos chocan, lo ves aquí.")
+                SectionSub("Qué tiene el control de la CPU y la GPU en este momento. Si dos chocan, lo ves aquí.")
                 Spacer(Modifier.height(10.dp))
                 WhoRow("CPU", if (state.manual.on) "Control manual" else profileShort(state.profile))
-                WhoRow("GPU", when (state.gpuMode) { "max" -> "Máximo"; "manual" -> "Manual ${state.gpuMaxPct}%"; else -> "Automático" })
-                WhoRow("Calor", MaxGState.HEAT_MODE_NAMES[state.heat.mode] ?: state.heat.mode)
+                WhoRow("GPU", when (state.gpuMode) { "max" -> "Máximo"; "manual" -> "Manual ${state.gpuMaxPct}%"; else -> "Según perfil" })
                 if (state.conflicts.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))
                     for ((key, value) in state.conflicts) {
@@ -212,7 +211,7 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
         item { GroupHeader("Mis perfiles") }
         item {
             NeuCard {
-                SectionSub("Los que guardes desde la pestaña Manual aparecen aquí. Toca uno para activarlo; se conservan al reiniciar.")
+                SectionSub("Los que guardes desde la pestaña Manual aparecen aquí. Toca uno para activarlo. Se guardan, pero al reiniciar no se aplica nada hasta que toques uno.")
                 Spacer(Modifier.height(8.dp))
                 if (state.customProfiles.isEmpty() && !state.manual.has) {
                     Text("Todavía no guardaste ningún perfil propio.", fontSize = 13.sp, color = NeuColors.Muted)
@@ -235,113 +234,6 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
                     ) { vm.runCommand("Perfil $name") { CtlClient.applyProfile(id) } }
                     first = false
                 }
-            }
-        }
-
-        // Control de calor
-        item { GroupHeader("Control de calor") }
-        item {
-            NeuCard {
-                SectionSub("Baja los topes de CPU y GPU en escalones cuando el teléfono se calienta y los devuelve solo cuando se enfría. Va por encima del perfil que elijas.")
-                Spacer(Modifier.height(8.dp))
-                val heatDescs = mapOf(
-                    "off" to "Sin control de calor: el teléfono se calienta libre.",
-                    "suave" to "Actúa tarde y suave, solo si hace mucho calor.",
-                    "normal" to "El equilibrio recomendado: baja topes al calentarse.",
-                    "estricto" to "Actúa pronto y fuerte; lo más fresco, algo más lento.",
-                    "guardian" to "Siete niveles finos con objetivo de temperatura por perfil: recorta poco a poco y solo lo necesario."
-                )
-                var first = true
-                for (mode in MaxGState.HEAT_MODES) {
-                    ProfileRow(
-                        selected = state.heat.mode == mode,
-                        title = MaxGState.HEAT_MODE_NAMES[mode] ?: mode,
-                        desc = heatDescs[mode] ?: "",
-                        divider = !first
-                    ) { vm.runCommand("Calor") { CtlClient.heatMode(mode) } }
-                    first = false
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Ahora: CPU ${if (state.heat.cpuC > 0) "%.1f°".format(state.heat.cpuC) else "—"} · batería ${if (state.heat.batC > 0) "%.1f°".format(state.heat.batC) else "—"} · chasis ${if (state.heat.skinC > 0) "%.1f°".format(state.heat.skinC) else "—"} · nivel ${state.heat.level}/${state.heat.maxLevel}" +
-                        if (state.heat.mode == "guardian") " · objetivo ${state.heat.target}°C" else "",
-                    fontSize = 12.5.sp, color = NeuColors.Muted
-                )
-                if (state.heat.mode == "guardian") {
-                    Spacer(Modifier.height(12.dp))
-                    Text("Objetivos de temperatura", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = NeuColors.Text)
-                    Text("A qué temperatura de batería empieza a recortar cada perfil (30-45 °C). Por defecto 35 °C en diario y 40 °C en juego y rendimiento.", fontSize = 12.5.sp, color = NeuColors.Muted)
-                    Spacer(Modifier.height(6.dp))
-                    for (info in MaxGState.PROFILES) {
-                        val tgt = state.heatTargets[info.first]
-                            ?: if (info.first in listOf("juego", "rendfresco", "alto", "maximo")) 40 else 35
-                        TargetRow(info.second, tgt) { delta ->
-                            val next = (tgt + delta).coerceIn(30, 45)
-                            if (next != tgt) vm.runCommand("Calor") { CtlClient.heatTgt(info.first, next) }
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            NeuCard(Modifier.padding(top = 20.dp)) {
-                RuleRow(
-                    "Ahorro con pantalla apagada",
-                    "Con la pantalla apagada más de 10 s, los topes bajan al menos 35 %: sin calor en el bolsillo. Solo actúa si el control de calor está encendido."
-                ) {
-                    NeuSwitch(state.heat.screen) {
-                        vm.runCommand("Calor") { CtlClient.heatScreen(!state.heat.screen) }
-                    }
-                }
-            }
-        }
-        item {
-            NeuCard(Modifier.padding(top = 20.dp)) {
-                RuleRow(
-                    "Anticipación térmica",
-                    "Actúa antes de llegar al límite, no después."
-                ) {
-                    NeuSwitch(state.heatX.antOn) {
-                        vm.runCommand("Calor") { CtlClient.heatAnt(!state.heatX.antOn) }
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-                Text("Ráfaga sostenida", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = NeuColors.Text)
-                Text("Cuánto mantiene el pico de rendimiento antes de bajar.", fontSize = 12.5.sp, color = NeuColors.Muted)
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for ((id, label) in listOf("off" to "Apagada", "corta" to "Corta", "media" to "Media", "larga" to "Larga")) {
-                        NeuChip(label, state.heatX.burst == id) {
-                            vm.runCommand("Calor") { CtlClient.heatBurst(id) }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Vigilante de topes
-        item {
-            NeuCard(Modifier.padding(top = 20.dp)) {
-                RuleRow(
-                    "Vigilante de topes",
-                    "Si la ROM u otra app sube un tope por encima de lo que pide tu perfil, lo devuelve al instante, sin esperar. Solo corrige hacia abajo: si el térmico baja un tope, se respeta."
-                ) {
-                    NeuSwitch(state.watch.on) {
-                        vm.runCommand("Vigilante") {
-                            if (!state.watch.on) CtlClient.watchOn() else CtlClient.watchOff()
-                        }
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    when {
-                        !state.watch.inotify -> "Este teléfono no tiene inotifyd: el vigilante no puede observar los topes."
-                        state.watch.alive -> "Vigilando los topes ahora mismo."
-                        state.watch.on -> "Encendido, esperando a que arranque el vigilante."
-                        else -> "Apagado."
-                    },
-                    fontSize = 12.5.sp, color = NeuColors.Muted
-                )
             }
         }
 
@@ -457,22 +349,6 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
         }
 
         item { Spacer(Modifier.height(32.dp)) }
-    }
-}
-
-@Composable
-private fun TargetRow(label: String, temp: Int, onStep: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 13.5.sp, color = NeuColors.Text, modifier = Modifier.weight(1f))
-        Text(
-            "−", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = NeuColors.Blue2,
-            modifier = Modifier.clickable { onStep(-1) }.padding(horizontal = 10.dp, vertical = 2.dp)
-        )
-        Text("$temp °C", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = NeuColors.Text)
-        Text(
-            "+", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = NeuColors.Blue2,
-            modifier = Modifier.clickable { onStep(1) }.padding(horizontal = 10.dp, vertical = 2.dp)
-        )
     }
 }
 

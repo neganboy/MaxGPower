@@ -23,15 +23,17 @@ import com.neganboy.maxgpower.MaxGViewModel
 import com.neganboy.maxgpower.ThemeMode
 
 /**
- * Pestaña Auto de MaxG Power (v1.13, recortada por Alejandro):
+ * Pestaña Configuración de MaxG Power (antes "Auto", v1.14):
  * solo quedan modo noche, red y carga, y buscar mejoras (sonda).
- * El modo inteligente se eliminó entero (perfiles por app, impulso
- * de carga, mantenimiento nocturno y vigilante automático): calentaba
- * el teléfono y ya no se usa. El guardián de calor sigue activo.
- * El botón "Revertir todo" queda como red de seguridad.
+ * Nada automático: ningún ajuste se aplica solo, todo se aplica
+ * cuando Alejandro lo toca. El modo inteligente se eliminó en v1.13
+ * y en v1.14 se eliminó todo lo demás que se aplicaba solo (perfil
+ * al arrancar, supervisor, guardián de calor, vigilante de topes,
+ * GPU y modo mando). El botón "Revertir todo" queda como red de
+ * seguridad.
  */
 @Composable
-fun AutoScreen(vm: MaxGViewModel, state: MaxGState, onRevertAll: () -> Unit) {
+fun ConfigScreen(vm: MaxGViewModel, state: MaxGState, onRevertAll: () -> Unit) {
     var sondaText by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
 
