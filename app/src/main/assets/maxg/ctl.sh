@@ -28,6 +28,7 @@ case "$C" in
       heat_status; heatx_status; guard_targets; watch_status
       echo "GPUMODE|$(cfg_get gpu_mode auto)|$(cfg_get gm_max 100)"
       echo "GPUSC|$(cfg_get gpu_scope always)"
+      echo "CPUMODE|$(cfg_get cpu_mode auto)|$(cfg_get cm_perf 100)|$(cfg_get cm_prime 100)"
       manual_status; conflicts_who
       [ "$_sm" = full ] || { rdv "$AUTOST"; [ -n "$RV" ] && echo "AUTOST|$RV"; } ;;
     esac
@@ -95,7 +96,13 @@ case "$C" in
          probe) gpu_probe ;;
          status) gpu_status ;;
          off) gpu_off; res gpu ok "GPU devuelta a la ROM" ;;
-         *) echo "uso: gpu floor <MHz|0>|free on|off|probe|status|off" ;;
+         reset) gpu_factory; res gpu ok "GPU restablecida de fábrica" ;;
+         *) echo "uso: gpu floor <MHz|0>|free on|off|probe|status|off|reset" ;;
+       esac ;;
+  cpu) case "$1" in
+         manual) if cpu_manual "$2" "$3"; then res cpu ok "tope de CPU: núcleos 0-5 $2 % · prime $3 %"; else res cpu err "$K_ERR"; fi ;;
+         reset) cpu_factory; res cpu ok "CPU restablecida de fábrica" ;;
+         *) echo "uso: cpu manual <núcleos 0-5 %> <prime %>|reset" ;;
        esac ;;
   rec) case "$1" in
          start) if rec_start "$2"; then res rec ok "grabando"; else res rec err "no pude iniciar la grabación (¿permiso sobre /sdcard?)"; fi ;;

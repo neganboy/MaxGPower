@@ -45,6 +45,10 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
     var govOpen by remember { mutableStateOf(false) }
     var includedOpen by remember { mutableStateOf(false) }
     var bgPkg by remember { mutableStateOf("") }
+    var cpuPerf by remember(state.cpuManPerf) { mutableStateOf(state.cpuManPerf) }
+    var cpuPrime by remember(state.cpuManPrime) { mutableStateOf(state.cpuManPrime) }
+    // CPU en modo manual por tope (lo manda el botón «Aplicar tope CPU», no un perfil)
+    val cpuManual = state.cpuMode == "manual" && !state.manual.on
 
     val maxPlan = state.plans["maximo"]
     val maxPrime = maxPlan?.prime ?: 4320000
@@ -81,7 +85,14 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
         item {
             NeuCard(Modifier.padding(top = 18.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
-                    if (curPlan != null) {
+                    if (cpuManual) {
+                        RingGauge(
+                            pctA = state.cpuManPrime.toFloat(),
+                            pctB = (curPlan?.gpu ?: 100).toFloat(),
+                            centerText = "${state.cpuManPrime}%",
+                            centerSub = "potencia"
+                        )
+                    } else if (curPlan != null) {
                         RingGauge(
                             pctA = curPlan.prime * 100f / maxPrime,
                             pctB = curPlan.gpu * 100f / maxGpu,
@@ -93,11 +104,12 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
                     }
                     Column(Modifier.weight(1f).padding(start = 18.dp)) {
                         Text(
-                            curInfo?.second ?: if (state.profile == "stock") "Original" else state.profile,
+                            if (cpuManual) "CPU manual" else curInfo?.second ?: if (state.profile == "stock") "Original" else state.profile,
                             fontSize = 19.sp, fontWeight = FontWeight.Bold, color = NeuColors.Text
                         )
                         Text(
-                            curInfo?.third ?: "Tu ROM tal cual: sin topes ni ajustes de MaxG Power.",
+                            if (cpuManual) "Tus topes: núcleos 0-5 ${state.cpuManPerf}% · prime ${state.cpuManPrime}%. Elige un perfil para volver a uno."
+                            else curInfo?.third ?: "Tu ROM tal cual: sin topes ni ajustes de MaxG Power.",
                             fontSize = 12.5.sp, color = NeuColors.Muted, modifier = Modifier.padding(top = 4.dp)
                         )
                         // Los chips se envuelven (FlowRow): en una Row no cabían los 3
@@ -108,7 +120,10 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            if (curPlan != null) {
+                            if (cpuManual) {
+                                InfoChip("Núcleos 0-5 · ${state.cpuManPerf}%")
+                                InfoChip("Prime · ${state.cpuManPrime}%")
+                            } else if (curPlan != null) {
                                 InfoChip("Núcleos 0-5 · ${curPlan.perf}%")
                                 InfoChip("Prime · ${curPlan.prime}%")
                                 if (curPlan.gpu > 0) InfoChip("GPU · ${curPlan.gpu}%", gray = true)
@@ -143,7 +158,7 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
                 SectionTitle("Quién manda ahora")
                 SectionSub("Qué tiene el control de la CPU y la GPU en este momento. Si dos chocan, lo ves aquí.")
                 Spacer(Modifier.height(10.dp))
-                WhoRow("CPU", if (state.manual.on) "Control manual" else profileShort(state.profile))
+                WhoRow("CPU", if (state.manual.on) "Control manual" else if (cpuManual) "Manual ${state.cpuManPerf}% / ${state.cpuManPrime}%" else profileShort(state.profile))
                 WhoRow("GPU", when (state.gpuMode) { "max" -> "Máximo"; "manual" -> "Manual ${state.gpuMaxPct}%"; else -> "Según perfil" })
                 if (state.conflicts.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))
@@ -185,7 +200,7 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
                     for (id in ids) {
                         if (id == "stock") {
                             ProfileRow(
-                                selected = state.profile == "stock",
+                                selected = state.profile == "stock" && !cpuManual,
                                 title = "Original",
                                 desc = "Tu ROM tal cual: sin topes ni ajustes de MaxG Power.",
                                 divider = !first
@@ -194,7 +209,7 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
                             val info = MaxGState.PROFILES.first { it.first == id }
                             val plan = state.plans[id]
                             ProfileRow(
-                                selected = state.profile == id,
+                                selected = state.profile == id && !cpuManual,
                                 title = info.second,
                                 desc = info.third,
                                 right = plan?.let { "hasta ${it.prime}%" },
@@ -203,6 +218,35 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
                         }
                         first = false
                     }
+                }
+            }
+        }
+
+        // CPU manual (como el «Manual %» de la GPU) y restablecer de fábrica
+        item { GroupHeader("CPU manual") }
+        item {
+            NeuCard {
+                SectionTitle("Velocidad máxima de CPU")
+                SectionSub("Pon tú el tope exacto de cada grupo de núcleos y pulsa Aplicar. Manda sobre el perfil elegido hasta que toques otro perfil. Nunca baja del 40 %. No toca la GPU.")
+                Spacer(Modifier.height(8.dp))
+                SliderRow("Rendimiento (núcleos 0-5)", cpuPerf, 40..100, { cpuPerf = it }, { "$it%" })
+                SliderRow("Núcleos prime", cpuPrime, 40..100, { cpuPrime = it }, { "$it%" })
+                Spacer(Modifier.height(8.dp))
+                NeuButton("Aplicar tope CPU $cpuPerf% / $cpuPrime%", primary = true) {
+                    vm.runCommand("CPU manual") { CtlClient.cpuManual(cpuPerf, cpuPrime) }
+                }
+                if (cpuManual) {
+                    Text("Activo: núcleos 0-5 ${state.cpuManPerf}% · prime ${state.cpuManPrime}%", fontSize = 12.5.sp, color = NeuColors.Muted, modifier = Modifier.padding(top = 10.dp))
+                }
+            }
+        }
+        item {
+            NeuCard(Modifier.padding(top = 20.dp)) {
+                SectionTitle("Restablecer CPU de fábrica")
+                SectionSub("Devuelve el gobernador y los topes de la CPU a como los trae la ROM y quita el perfil o el tope manual. No toca la GPU (usa «Restablecer GPU de fábrica» en la pestaña GPU); «Original» lo deshace todo. Si el control manual estaba encendido, se apaga.")
+                Spacer(Modifier.height(12.dp))
+                NeuButton("Restablecer CPU de fábrica") {
+                    vm.runCommand("CPU de fábrica") { CtlClient.cpuReset() }
                 }
             }
         }
@@ -227,7 +271,7 @@ fun HomeScreen(vm: MaxGViewModel, state: MaxGState) {
                 var first = !state.manual.has
                 for ((id, name) in state.customProfiles) {
                     ProfileRow(
-                        selected = state.profile == id,
+                        selected = state.profile == id && !cpuManual,
                         title = name,
                         desc = "Perfil propio",
                         divider = !first

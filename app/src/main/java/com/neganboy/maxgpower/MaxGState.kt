@@ -176,6 +176,9 @@ data class MaxGState(
     val gpuMode: String = "auto",
     val gpuMaxPct: Int = 100,
     val gpuScope: String = "always",
+    val cpuMode: String = "auto",
+    val cpuManPerf: Int = 100,
+    val cpuManPrime: Int = 100,
     val cpuCaps: Map<String, Int> = emptyMap(),
     val heat: HeatState = HeatState(),
     val heatX: HeatX = HeatX(),
@@ -235,6 +238,7 @@ data class MaxGState(
             var gpu = GpuState()
             var romLimits = emptyList<RomLimit>()
             var gpuMode = "auto"; var gpuMaxPct = 100; var gpuScope = "always"
+            var cpuMode = "auto"; var cpuManPerf = 100; var cpuManPrime = 100
             val cpuCaps = mutableMapOf<String, Int>()
             var heat = HeatState(); var heatX = HeatX()
             val heatTargets = mutableMapOf<String, Int>()
@@ -287,6 +291,11 @@ data class MaxGState(
                     }
                     "GPUMODE" -> { gpuMode = f.getOrElse(1) { "auto" }; gpuMaxPct = f.getOrElse(2) { "100" }.toIntOrNull() ?: 100 }
                     "GPUSC" -> gpuScope = f.getOrElse(1) { "always" }
+                    "CPUMODE" -> {
+                        cpuMode = f.getOrElse(1) { "auto" }
+                        cpuManPerf = f.getOrElse(2) { "100" }.toIntOrNull() ?: 100
+                        cpuManPrime = f.getOrElse(3) { "100" }.toIntOrNull() ?: 100
+                    }
                     "CPUCAP" -> cpuCaps[f.getOrElse(1) { "" }] = f.getOrElse(2) { "0" }.toIntOrNull() ?: 0
                     "HEAT" -> heat = HeatState(
                         mode = f.getOrElse(1) { "off" },
@@ -476,7 +485,8 @@ data class MaxGState(
                 device = device, profile = profile, safe = safe, bootCount = bootCount,
                 govCur = govCur, govList = govList, govCfg = govCfg, gpu = gpu,
                 romLimits = romLimits, gpuMode = gpuMode, gpuMaxPct = gpuMaxPct,
-                gpuScope = gpuScope, cpuCaps = cpuCaps, heat = heat, heatX = heatX,
+                gpuScope = gpuScope, cpuMode = cpuMode, cpuManPerf = cpuManPerf,
+                cpuManPrime = cpuManPrime, cpuCaps = cpuCaps, heat = heat, heatX = heatX,
                 heatTargets = heatTargets, watch = watch, bgapps = bgapps,
                 bt = bt, btPrio = btPrio, btScan = btScan, btNice = btNice,
                 auto = auto, autoNow = autoNow, autoApps = autoApps,

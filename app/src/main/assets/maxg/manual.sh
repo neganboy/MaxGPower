@@ -65,3 +65,67 @@ manual_status() {   # MANUAL|activo|existe|perf|prime|gpu|hl|cpl|swap|gfloor|gfr
     echo "MANUAL|$ms_o|1|$(custom_get u_manual perf)|$(custom_get u_manual prime)|$(custom_get u_manual gpu)|$(custom_get u_manual hl)|$(custom_get u_manual cpl)|$(custom_get u_manual swap)|$(custom_get u_manual gfloor)|$(custom_get u_manual gfree)"
   else echo "MANUAL|$ms_o|0|||||||"; fi
 }
+
+# ---- CPU manual por tope (como el «Manual %» de la GPU) y restablecer de fábrica ----
+# cpu_manual solo mueve los topes de la CPU (núcleos 0-5 y prime); no toca la GPU ni el resto del perfil.
+cpu_manual() {   # perf prime (% del máximo, 40-100)
+  K_ERR=""; manual_block && return 1
+  isnum "$1" && [ "$1" -ge 40 ] && [ "$1" -le 100 ] || { K_ERR="núcleos 0-5: entre 40 y 100 %"; return 1; }
+  isnum "$2" && [ "$2" -ge 40 ] && [ "$2" -le 100 ] || { K_ERR="prime: entre 40 y 100 %"; return 1; }
+  _w=$(is_target) || { K_ERR=$_w; return 1; }
+  cm_a=$1; cm_b=$2; cm_fail=0; cm_first=""
+  lock_take; pol_warm
+  for cm_p in $POLC; do
+    [ -n "$cm_first" ] || cm_first=$cm_p
+    fq_get "$cm_p"; [ -n "$FLIST" ] || continue
+    if [ "$cm_p" = "$cm_first" ]; then cm_t=$cm_a; else cm_t=$cm_b; fi
+    fitl "$FLIST" "$cm_t" 40; set_knob "cpu_max_$cm_p" "$FR" || cm_fail=$((cm_fail+1))
+  done
+  if [ "$cm_fail" -eq 0 ]; then cfg_set cpu_mode manual; cfg_set cm_perf "$cm_a"; cfg_set cm_prime "$cm_b"; log "CPU manual: núcleos 0-5 $cm_a %, prime $cm_b %"; fi
+  lock_free
+  [ "$cm_fail" -eq 0 ] || { [ -n "$K_ERR" ] || K_ERR="algunos topes no se aceptaron (mira el registro)"; return 1; }
+  return 0
+}
+grp_restore() {   # cpu|gpu -> devuelve a su valor original los ajustes de ese grupo y los olvida
+  gr_g=$1
+  gr_in() { case "$gr_g:$1" in cpu:gov_*|cpu:cpu_max_*|cpu:cpu_min_*|cpu:walt_*|cpu:sched_*|gpu:gpu_max|gpu:gpu_min) return 0 ;; esac; return 1; }
+  if [ -s "$ORIG" ]; then
+    for gr_pass in gv mx mn ot mx; do   # gobernador -> máximos (suben) -> mínimos -> resto -> máximos otra vez por si se cruzaron
+      while IFS="$TAB" read -r gr_n gr_v; do
+        gr_in "$gr_n" || continue
+        case "$gr_pass:$gr_n" in gv:gov_*|mx:cpu_max_*|mx:gpu_max|mn:cpu_min_*|mn:gpu_min|ot:walt_*|ot:sched_*) ;; *) continue ;; esac
+        knob_path_v "$gr_n"; [ -n "$KP" ] && [ -e "$KP" ] && knob_put "$gr_n" "$gr_v"
+      done < "$ORIG"
+    done
+  fi
+  for gr_f in "$ORIG" "$DES"; do   # se olvidan lo guardado y lo deseado de ese grupo
+    [ -r "$gr_f" ] || continue
+    : > "$gr_f.t"
+    while IFS="$TAB" read -r gr_n gr_v; do
+      [ -n "$gr_n" ] || continue
+      gr_in "$gr_n" && continue
+      printf '%s\t%s\n' "$gr_n" "$gr_v" >> "$gr_f.t"
+    done < "$gr_f"
+    mv -f "$gr_f.t" "$gr_f"
+  done
+  return 0
+}
+cpu_factory() {   # CPU de fábrica: gobernador, topes y ajustes de CPU como los dejó la ROM (no toca la GPU)
+  K_ERR=""; manual_on_p && manual_disable   # el control manual manda sobre la CPU y la GPU: se apaga primero (sin candado, él mismo lo toma)
+  lock_take
+  grp_restore cpu
+  cfg_set cpu_mode auto; cfg_set gov none; cfg_set profile stock
+  lock_free
+  log "CPU: restablecida de fábrica"
+  return 0
+}
+gpu_factory() {   # GPU de fábrica: modo, tope, piso, quitar freno y ámbito como los dejó la ROM (no toca la CPU)
+  K_ERR=""; manual_on_p && manual_disable
+  lock_take
+  gpu_off
+  cfg_set gpu_mode auto; cfg_set gm_max 100; cfg_set gpu_scope always
+  grp_restore gpu
+  lock_free
+  log "GPU: restablecida de fábrica"
+  return 0
+}

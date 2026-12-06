@@ -158,6 +158,18 @@ fun GpuScreen(vm: MaxGViewModel, state: MaxGState) {
             }
         }
 
+        // Restablecer de fábrica
+        item {
+            NeuCard(Modifier.padding(top = 20.dp)) {
+                SectionTitle("Restablecer GPU de fábrica")
+                SectionSub("Deja la GPU como la ROM la trae: modo «Según perfil», tope al 100 %, piso apagado, freno de la ROM devuelto y ámbito «Siempre». No toca la CPU. Si el control manual estaba encendido, se apaga.")
+                Spacer(Modifier.height(12.dp))
+                NeuButton("Restablecer GPU de fábrica") {
+                    vm.runCommand("GPU de fábrica") { CtlClient.gpuReset() }
+                }
+            }
+        }
+
         // Grabar una sesión
         item {
             NeuCard(Modifier.padding(top = 20.dp)) {

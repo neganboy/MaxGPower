@@ -291,7 +291,7 @@ reset_all() {
   rm -f "$CONF/auto.cur"; extras_revert; hz_restore
   type io_profile_revert >/dev/null 2>&1 && io_profile_revert
   type sched_revert >/dev/null 2>&1 && sched_revert
-  cfg_set gpu_mode auto; cfg_set gm_max 100; type gpu_off >/dev/null 2>&1 && gpu_off
+  cfg_set gpu_mode auto; cfg_set gm_max 100; cfg_set cpu_mode auto; type gpu_off >/dev/null 2>&1 && gpu_off
   [ -s "$ORIG" ] || { : > "$DES"; cfg_set profile stock; cfg_set gov none; return 0; }
   _rest() {   # modo -> escribe los originales de ese grupo
     while IFS="$TAB" read -r _n _v; do
@@ -646,7 +646,7 @@ prof_apply_u() {
        prof_def "$1" || { K_ERR="perfil desconocido o con valores no válidos"; return 1; }
        _g=$(cfg_get gov none); [ "$_g" != none ] && [ "$(gov_cur)" != "$_g" ] && gov_set "$_g"
        prof_set "$1" || { [ -n "$K_ERR" ] || K_ERR="algunos ajustes no se aceptaron (mira el registro)"; return 1; }
-       extras_apply; cfg_set profile "$1"; log "perfil $1"; gpu_mode_apply; return 0 ;;
+       extras_apply; cfg_set profile "$1"; cfg_set cpu_mode auto; log "perfil $1"; gpu_mode_apply; return 0 ;;
     *) K_ERR="perfil desconocido"; return 1 ;;
   esac
 }
